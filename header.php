@@ -46,6 +46,38 @@
 
 <body <?php body_class(); ?>>
 <?php wp_body_open(); ?>
+<!--<style>body.riverside .holding {display:block !important;}body[class^=riverside-] .holding, body[class*=" riverside-"] .holding{display: block !important;}</style>-->
+
+<div class="holding" style="
+    position: fixed;
+    height: 100%;
+    width: 100%;
+    background: white;
+    z-index: 999;
+    overflow: hidden;
+    padding: 20px;
+	display:none;
+">
+        
+        
+<main style="
+    position: relative;
+    top: calc(50% - 20px);
+    transform: translateY(-50%);
+    text-align: center;
+">
+<img src="http://childcarebath.co.uk/wp-content/uploads/2021/06/childcarebath_riverside.png" style="
+    max-width: 300px;
+"><h1>We are moving..</h1>
+<p>Thank you for your patience and understanding during this transition. <br>We look forward to welcoming you and your little ones to our new home soon!</p>
+<div class="contact">
+<h3>Contact us</h3>
+<div style="
+    margin-bottom: 10px;
+"><a href="mailto:childcare@bathriversidenursery.co.uk"><span class="contact_icon-email"><b>Email: </b></span>childcare@bathriversidenursery.co.uk</a></div><div> <a href="tel:01225 316639"><b>Tel: </b><span class="contact_icon-phone"></span>01225 316639 </a></div>
+</div>
+</main>
+    </div>
 <div id="page" class="site">
 	<a class="skip-link screen-reader-text" href="#primary"><?php esc_html_e( 'Skip to content', 'childcarebath' ); ?></a>
 
