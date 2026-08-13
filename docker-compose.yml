@@ -1,0 +1,86 @@
+version: "3.8"
+
+# Local development environment for childcarebath.co.uk.
+# Mirrors production: WordPress + MariaDB, PHP 8.2 (production is being
+# upgraded off PHP 7.4 — see the quick-wins doc), MariaDB 11.x.
+#
+# This repo (the theme) is bind-mounted straight into wp-content/themes,
+# so edits here are live in the browser immediately and are exactly what
+# `git status` sees — no copying required.
+#
+# Everything else WordPress needs (core, third-party plugins, uploads, the
+# DB) is environment-specific and lives under ./local-dev, which is
+# git-ignored. See local-dev/README.md for how to populate it.
+
+services:
+  db:
+    image: mariadb:11.4
+    container_name: childcarebath_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: childcarebath
+      MYSQL_USER: wordpress
+      MYSQL_PASSWORD: wordpress
+    volumes:
+      - childcarebath_db_data:/var/lib/mysql
+      # Anything dropped here (e.g. the .sql export) is auto-imported the
+      # FIRST time the db_data volume is created. Re-running docker compose
+      # up later will NOT re-import — see local-dev/README.md to force one.
+      - ./local-dev/db-import:/docker-entrypoint-initdb.d
+    ports:
+      - "3307:3306"
+
+  wordpress:
+    image: wordpress:php8.2-apache
+    container_name: childcarebath_wp
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: childcarebath
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+      WORDPRESS_DEBUG: 1
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/var/www/html/wp-content/themes/childcarebath
+      - ./local-dev/wp-content/plugins:/var/www/html/wp-content/plugins
+      - ./local-dev/wp-content/uploads:/var/www/html/wp-content/uploads
+      - ./local-dev/wp-content/mu-plugins:/var/www/html/wp-content/mu-plugins
+
+  # One-off WP-CLI runner: `docker compose run --rm wpcli wp <command>`
+  # Used for the post-import search-replace, plugin activation, etc.
+  wpcli:
+    image: wordpress:cli
+    depends_on:
+      - db
+      - wordpress
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: childcarebath
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+    volumes:
+      - ./:/var/www/html/wp-content/themes/childcarebath
+      - ./local-dev/wp-content/plugins:/var/www/html/wp-content/plugins
+      - ./local-dev/wp-content/uploads:/var/www/html/wp-content/uploads
+      - ./local-dev/wp-content/mu-plugins:/var/www/html/wp-content/mu-plugins
+
+  # Optional: visual DB access at http://localhost:8081 while debugging.
+  # Comment out if you don't need it.
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: childcarebath_pma
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      PMA_HOST: db
+    ports:
+      - "8081:80"
+
+volumes:
+  childcarebath_db_data:
