@@ -1,1 +1,10 @@
 style.css.map
+
+# Local development environment (docker-compose.yml, local-dev/README.md
+# are the reusable parts and ARE tracked; everything else under local-dev/
+# is a per-developer snapshot of production — DB export, plugins, uploads —
+# and must never be committed, not least because the DB export contains
+# real personal data (parent/enquiry submissions).
+/local-dev/*
+!/local-dev/README.md
+.env
