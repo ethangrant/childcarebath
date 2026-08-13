@@ -1,4 +1,5 @@
 style.css.map
+node_modules/
 
 # Local development environment (docker-compose.yml, local-dev/README.md
 # are the reusable parts and ARE tracked; everything else under local-dev/
