@@ -2,7 +2,9 @@ version: "3.8"
 
 # Local development environment for childcarebath.co.uk.
 # Mirrors production: WordPress + MariaDB, PHP 8.2 (production is being
-# upgraded off PHP 7.4 — see the quick-wins doc), MariaDB 11.x.
+# upgraded off PHP 7.4 — see the quick-wins doc), MariaDB pinned to
+# 11.8.8 to match prod's VERSION() exactly (11.8.8-MariaDB-log) — bump
+# this alongside prod if/when Hostinger upgrades it, don't let it drift.
 #
 # This repo (the theme) is bind-mounted straight into wp-content/themes,
 # so edits here are live in the browser immediately and are exactly what
@@ -14,7 +16,7 @@ version: "3.8"
 
 services:
   db:
-    image: mariadb:11.4
+    image: mariadb:11.8.8
     container_name: childcarebath_db
     restart: unless-stopped
     environment:
