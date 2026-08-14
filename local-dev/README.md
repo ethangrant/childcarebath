@@ -35,11 +35,21 @@ docker compose up -d
 
 # 4. Point the DB's stored URLs at localhost instead of production
 #    (wait ~10s after step 3 for MariaDB's first-boot import to finish first)
+#
+#    Do NOT add --precise here: it forces PHP-based matching on every
+#    column and silently finds 0 matches on this WP-CLI/PHP combo (tested
+#    on WP-CLI 2.7.1 / PHP 7.4.33) even when the string is definitely
+#    there. Plain SQL matching (the default) works correctly.
 docker compose run --rm wpcli wp search-replace \
-  'http://childcarebath.co.uk' 'http://localhost:8080' --all-tables --precise
+  'http://childcarebath.co.uk' 'http://localhost:8090' --all-tables --report-changed-only
+
+# 4b. siteurl/home specifically don't get touched by search-replace on this
+#     WP-CLI build either way (same underlying quirk) — set them directly:
+docker compose run --rm wpcli wp option update siteurl 'http://localhost:8090'
+docker compose run --rm wpcli wp option update home 'http://localhost:8090'
 ```
 
-Then visit **http://localhost:8080**. Admin login is whatever's in the
+Then visit **http://localhost:8090**. Admin login is whatever's in the
 production DB export (i.e. real WP admin credentials — same caution as
 handling any other prod data dump).
 

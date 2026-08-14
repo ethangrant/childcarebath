@@ -1,10 +1,17 @@
 version: "3.8"
 
 # Local development environment for childcarebath.co.uk.
-# Mirrors production: WordPress + MariaDB, PHP 8.2 (production is being
-# upgraded off PHP 7.4 — see the quick-wins doc), MariaDB pinned to
-# 11.8.8 to match prod's VERSION() exactly (11.8.8-MariaDB-log) — bump
-# this alongside prod if/when Hostinger upgrades it, don't let it drift.
+# Mirrors production exactly: WordPress + MariaDB, PHP pinned to 7.4-apache
+# (7.4.33, matching prod's `php -v`), MariaDB pinned to 11.8.8 to match
+# prod's VERSION() exactly (11.8.8-MariaDB-log) — bump both alongside prod
+# if/when Hostinger upgrades them, don't let them drift.
+#
+# When you're ready to rehearse the planned PHP 7.4 -> 8.2 upgrade (see the
+# quick-wins doc), bump `wordpress`'s image to php8.2-apache (and `wpcli`'s
+# to cli-php8.2) here, `docker compose up -d`, and see what breaks before
+# touching prod. Known so far: WPForms Lite fatal-errors under 8.2
+# (Records.php Countable::count() return-type issue) — check for an update
+# before the real upgrade.
 #
 # This repo (the theme) is bind-mounted straight into wp-content/themes,
 # so edits here are live in the browser immediately and are exactly what
@@ -34,7 +41,7 @@ services:
       - "3307:3306"
 
   wordpress:
-    image: wordpress:php8.2-apache
+    image: wordpress:php7.4-apache
     container_name: childcarebath_wp
     restart: unless-stopped
     depends_on:
@@ -45,9 +52,18 @@ services:
       WORDPRESS_DB_USER: wordpress
       WORDPRESS_DB_PASSWORD: wordpress
       WORDPRESS_DEBUG: 1
+      # WORDPRESS_DEBUG alone maps to WP_DEBUG, which also turns display_errors
+      # on by default — notices get dumped straight into the page HTML above
+      # <!DOCTYPE>. Keep logging (debug.log) but stop printing to the page.
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_DEBUG_LOG', true);
+        define('WP_DEBUG_DISPLAY', false);
     ports:
-      - "8080:80"
+      - "8090:80"
     volumes:
+      # WP core (wp-config.php, wp-admin, etc.) — shared with wpcli below so
+      # `wp` commands actually see the same installation this container runs.
+      - wordpress_core:/var/www/html
       - ./:/var/www/html/wp-content/themes/childcarebath
       - ./local-dev/wp-content/plugins:/var/www/html/wp-content/plugins
       - ./local-dev/wp-content/uploads:/var/www/html/wp-content/uploads
@@ -56,7 +72,7 @@ services:
   # One-off WP-CLI runner: `docker compose run --rm wpcli wp <command>`
   # Used for the post-import search-replace, plugin activation, etc.
   wpcli:
-    image: wordpress:cli
+    image: wordpress:cli-php7.4
     depends_on:
       - db
       - wordpress
@@ -66,6 +82,7 @@ services:
       WORDPRESS_DB_USER: wordpress
       WORDPRESS_DB_PASSWORD: wordpress
     volumes:
+      - wordpress_core:/var/www/html
       - ./:/var/www/html/wp-content/themes/childcarebath
       - ./local-dev/wp-content/plugins:/var/www/html/wp-content/plugins
       - ./local-dev/wp-content/uploads:/var/www/html/wp-content/uploads
@@ -86,3 +103,4 @@ services:
 
 volumes:
   childcarebath_db_data:
+  wordpress_core:
